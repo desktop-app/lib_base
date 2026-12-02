@@ -137,6 +137,7 @@ struct SystemMediaControls::Private {
 	winrt::Media::IMusicDisplayProperties displayProperties;
 	winrt::Streams::DataWriter iconDataWriter;
 	base::has_weak_ptr thumbnailGuard;
+	base::has_weak_ptr buttonGuard;
 	const IReferenceStatics referenceStatics;
 	winrt::event_token eventToken;
 	bool initialized = false;
@@ -194,6 +195,7 @@ SystemMediaControls::SystemMediaControls()
 
 SystemMediaControls::~SystemMediaControls() {
 	invalidate_weak_ptrs(&_private->thumbnailGuard);
+	invalidate_weak_ptrs(&_private->buttonGuard);
 	if (_private->eventToken) {
 		_private->controls.ButtonPressed(base::take(_private->eventToken));
 		clearMetadata();
@@ -237,13 +239,14 @@ bool SystemMediaControls::init() {
 
 	using ButtonsEventArgs =
 		winrt::Media::SystemMediaTransportControlsButtonPressedEventArgs;
+	const auto weak = base::make_weak(&_private->buttonGuard);
 	const auto result = WinRT::Try([&] {
 		// Buttons handler.
 		_private->eventToken = _private->controls.ButtonPressed([=](
 				const auto &sender,
 				const ButtonsEventArgs &args) {
 			// This lambda is called in a non-main thread.
-			crl::on_main([=] {
+			crl::on_main(weak, [=] {
 				const auto button = WinRT::Try([&] {
 					return SMTCButtonToCommand(args.Button());
 				}).value_or(SystemMediaControls::Command::None);
