@@ -56,25 +56,27 @@ void PortalShowInFolder(const QString &filepath, Fn<void()> fail) {
 				return;
 			}
 
-			RunWithXdgActivationToken([=](
-					const QString &activationToken) mutable {
-				interface.call_open_directory(
-					XDP::ParentWindowID(),
-					GLib::Variant::new_handle(0),
-					GLib::Variant::new_array({
-						GLib::Variant::new_dict_entry(
-							GLib::Variant::new_string("activation_token"),
-							GLib::Variant::new_variant(
-								GLib::Variant::new_string(
-									activationToken.toStdString()))),
-					}),
-					Gio::UnixFDList::new_from_array(&fd, 1),
-					{},
-					[=](GObject::Object, Gio::AsyncResult res) mutable {
-						if (!interface.call_open_directory_finish(res)) {
-							fail();
-						}
-					});
+			XDP::ParentWindowID([=](std::string parentWindowId) {
+				RunWithXdgActivationToken([=](
+						const QString &activationToken) mutable {
+					interface.call_open_directory(
+						parentWindowId,
+						GLib::Variant::new_handle(0),
+						GLib::Variant::new_array({
+							GLib::Variant::new_dict_entry(
+								GLib::Variant::new_string("activation_token"),
+								GLib::Variant::new_variant(
+									GLib::Variant::new_string(
+										activationToken.toStdString()))),
+						}),
+						Gio::UnixFDList::new_from_array(&fd, 1),
+						{},
+						[=](GObject::Object, Gio::AsyncResult res) mutable {
+							if (!interface.call_open_directory_finish(res)) {
+								fail();
+							}
+						});
+				});
 			});
 		});
 }

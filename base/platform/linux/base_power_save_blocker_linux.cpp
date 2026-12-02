@@ -117,22 +117,26 @@ public:
 							request.disconnect(*signalId);
 						});
 
-						XdpInhibit::Inhibit(proxy).call_inhibit(
-							XDP::ParentWindowID(),
-							flags,
-							GLib::Variant::new_array({
-								GLib::Variant::new_dict_entry(
-									GLib::Variant::new_string("handle_token"),
-									GLib::Variant::new_variant(
+						XDP::ParentWindowID(crl::guard(this, [=](
+								std::string parentWindowId) mutable {
+							XdpInhibit::Inhibit(proxy).call_inhibit(
+								parentWindowId,
+								flags,
+								GLib::Variant::new_array({
+									GLib::Variant::new_dict_entry(
 										GLib::Variant::new_string(
-											handleToken))),
-								GLib::Variant::new_dict_entry(
-									GLib::Variant::new_string("reason"),
-									GLib::Variant::new_variant(
-										GLib::Variant::new_string(
-											description.toStdString()))),
-							}),
-							nullptr);
+											"handle_token"),
+										GLib::Variant::new_variant(
+											GLib::Variant::new_string(
+												handleToken))),
+									GLib::Variant::new_dict_entry(
+										GLib::Variant::new_string("reason"),
+										GLib::Variant::new_variant(
+											GLib::Variant::new_string(
+												description.toStdString()))),
+								}),
+								nullptr);
+						}));
 					}));
 			}));
 	}
