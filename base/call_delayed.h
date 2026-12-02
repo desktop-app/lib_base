@@ -6,6 +6,11 @@
 //
 #pragma once
 
+#include "base/basic_types.h"
+
+#include <crl/crl_on_main.h>
+#include <crl/crl_time.h>
+
 namespace base {
 
 void call_delayed(crl::time delay, FnMut<void()> &&callable);
