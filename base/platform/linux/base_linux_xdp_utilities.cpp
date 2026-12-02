@@ -38,7 +38,9 @@ namespace GObject = gi::repository::GObject;
 #if (QT_VERSION < QT_VERSION_CHECK(6, 5, 0) || defined DESKTOP_APP_DISABLE_PRIVATE_QT_API) && __has_include(<KWaylandExtras>)
 constexpr auto kUnexportOnHideProperty = "_td_unexport_on_hide";
 
-[[nodiscard]] std::string WaylandParentWindowID(not_null<QWindow*> window) {
+void WaylandParentWindowID(
+		not_null<QWindow*> window,
+		Fn<void(std::string)> callback) {
 	// Export anew after hide like Qt does: the old xdg_toplevel is gone.
 	if (!window->property(kUnexportOnHideProperty).toBool()) {
 		window->setProperty(kUnexportOnHideProperty, true);
@@ -50,22 +52,22 @@ constexpr auto kUnexportOnHideProperty = "_td_unexport_on_hide";
 		});
 	}
 
+	const auto finish = [=](const QFuture<QString> &future) {
+		callback(future.resultCount()
+			? ("wayland:" + future.result()).toStdString()
+			: std::string());
+	};
 	auto future = KWaylandExtras::exportToplevel(window);
-	if (!future.isFinished()) {
-		QEventLoop loop;
-		QFutureWatcher<QString> watcher;
-		QObject::connect(
-			&watcher,
-			&QFutureWatcherBase::finished,
-			&loop,
-			&QEventLoop::quit);
-		watcher.setFuture(future);
-		loop.exec();
+	if (future.isFinished()) {
+		finish(future);
+		return;
 	}
-
-	return future.resultCount()
-		? ("wayland:" + future.result()).toStdString()
-		: std::string();
+	const auto watcher = new QFutureWatcher<QString>();
+	QObject::connect(watcher, &QFutureWatcherBase::finished, watcher, [=] {
+		finish(watcher->future());
+		watcher->deleteLater();
+	});
+	watcher->setFuture(future);
 }
 #endif // (Qt < 6.5.0 || DESKTOP_APP_DISABLE_PRIVATE_QT_API) && __has_include(<KWaylandExtras>)
 
@@ -76,8 +78,26 @@ std::string ParentWindowID() {
 }
 
 std::string ParentWindowID(QWindow *window) {
+	auto result = std::optional<std::string>();
+	auto loop = QEventLoop();
+	ParentWindowID(window, [&](std::string id) {
+		result = std::move(id);
+		loop.quit();
+	});
+	if (!result) {
+		loop.exec();
+	}
+	return result.value_or(std::string());
+}
+
+void ParentWindowID(Fn<void(std::string)> callback) {
+	ParentWindowID(QGuiApplication::focusWindow(), std::move(callback));
+}
+
+void ParentWindowID(QWindow *window, Fn<void(std::string)> callback) {
 	if (!window) {
-		return {};
+		callback({});
+		return;
 	}
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0) && !defined DESKTOP_APP_DISABLE_PRIVATE_QT_API
@@ -86,21 +106,24 @@ std::string ParentWindowID(QWindow *window) {
 #endif // Qt < 6.9.0
 	if (const auto services = dynamic_cast<QDesktopUnixServices*>(
 			QGuiApplicationPrivate::platformIntegration()->services())) {
-		return services->portalWindowIdentifier(window).toStdString();
+		callback(services->portalWindowIdentifier(window).toStdString());
+		return;
 	}
 #elif __has_include(<KWaylandExtras>) // Qt >= 6.5.0 && !DESKTOP_APP_DISABLE_PRIVATE_QT_API
 	if (::Platform::IsWayland()) {
-		return WaylandParentWindowID(window);
+		WaylandParentWindowID(window, std::move(callback));
+		return;
 	}
 #endif // (Qt < 6.5.0 || DESKTOP_APP_DISABLE_PRIVATE_QT_API) && __has_include(<KWaylandExtras>)
 
 	if (::Platform::IsX11()) {
 		std::stringstream result;
 		result << "x11:" << std::hex << window->winId();
-		return result.str();
+		callback(result.str());
+		return;
 	}
 
-	return {};
+	callback({});
 }
 
 gi::result<GLib::Variant> ReadSetting(

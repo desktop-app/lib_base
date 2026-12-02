@@ -26,6 +26,8 @@ inline constexpr auto kSettingsInterface = "org.freedesktop.portal.Settings";
 
 std::string ParentWindowID();
 std::string ParentWindowID(QWindow *window);
+void ParentWindowID(Fn<void(std::string)> callback);
+void ParentWindowID(QWindow *window, Fn<void(std::string)> callback);
 
 gi::result<gi::repository::GLib::Variant> ReadSetting(
 	const std::string &group,
