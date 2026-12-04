@@ -104,21 +104,21 @@ public:
 							res,
 							nullptr);
 
-						auto request = _request; // take a ref
-						const auto weak = make_weak(this);
-						const auto signalId = std::make_shared<ulong>();
-						*signalId = _request.signal_response().connect([=](
-								XdpRequest::Request,
-								guint,
-								GLib::Variant) mutable {
-							if (!weak) {
-								request.call_close(nullptr);
-							}
-							request.disconnect(*signalId);
-						});
-
 						XDP::ParentWindowID(crl::guard(this, [=](
 								std::string parentWindowId) mutable {
+							auto request = _request; // take a ref
+							const auto weak = make_weak(this);
+							const auto signalId = std::make_shared<ulong>();
+							*signalId = request.signal_response().connect([=](
+									XdpRequest::Request,
+									guint,
+									GLib::Variant) mutable {
+								if (!weak) {
+									request.call_close(nullptr);
+								}
+								request.disconnect(*signalId);
+							});
+
 							XdpInhibit::Inhibit(proxy).call_inhibit(
 								parentWindowId,
 								flags,
