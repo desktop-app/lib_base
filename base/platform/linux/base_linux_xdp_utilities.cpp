@@ -80,10 +80,10 @@ std::string ParentWindowID() {
 std::string ParentWindowID(QWindow *window) {
 	auto result = std::optional<std::string>();
 	auto loop = QEventLoop();
-	ParentWindowID(window, [&](std::string id) {
+	ParentWindowID(window, crl::guard(&loop, [&](std::string id) {
 		result = std::move(id);
 		loop.quit();
-	});
+	}));
 	if (!result) {
 		loop.exec();
 	}

@@ -66,11 +66,11 @@ void RunWithXdgActivationToken(Fn<void(QString)> callback) {
 QString XdgActivationToken() {
 	QString result;
 	QEventLoop loop;
-	InvokeQueued(qApp, [&] {
-		RunWithXdgActivationToken([&](QString token) {
+	InvokeQueued(&loop, [&] {
+		RunWithXdgActivationToken(crl::guard(&loop, [&](QString token) {
 			result = token;
 			loop.quit();
-		});
+		}));
 	});
 	loop.exec();
 	return result;
