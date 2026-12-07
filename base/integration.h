@@ -12,8 +12,9 @@ namespace base {
 
 class Integration {
 public:
-	static void Set(not_null<Integration*> instance);
+	static void Set(Integration *instance);
 	static Integration &Instance();
+	[[nodiscard]] static Integration *InstanceOrNull();
 	static bool Exists();
 
 	Integration(int argc, char *argv[]);

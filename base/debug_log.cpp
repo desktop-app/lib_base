@@ -11,22 +11,23 @@
 namespace base {
 
 void LogWriteMain(const QString &message) {
-	if (Integration::Exists()) {
-		Integration::Instance().logMessage(message);
+	if (const auto instance = Integration::InstanceOrNull()) {
+		instance->logMessage(message);
 	}
 }
 
 void LogWriteDebug(const QString &message, const char *file, int line) {
-	Expects(!LogSkipDebug());
-
-	Integration::Instance().logMessageDebug(QString("%1 (%2 : %3)").arg(
-		message,
-		QString::fromUtf8(file),
-		QString::number(line)));
+	if (const auto instance = Integration::InstanceOrNull()) {
+		instance->logMessageDebug(QString("%1 (%2 : %3)").arg(
+			message,
+			QString::fromUtf8(file),
+			QString::number(line)));
+	}
 }
 
 bool LogSkipDebug() {
-	return !Integration::Exists() || Integration::Instance().logSkipDebug();
+	const auto instance = Integration::InstanceOrNull();
+	return !instance || instance->logSkipDebug();
 }
 
 QString LogProfilePrefix() {

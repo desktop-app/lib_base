@@ -16,11 +16,11 @@
 namespace base {
 namespace {
 
-Integration *IntegrationInstance = nullptr;
+std::atomic<Integration*> IntegrationInstance = nullptr;
 
 } // namespace
 
-void Integration::Set(not_null<Integration*> instance) {
+void Integration::Set(Integration *instance) {
 	IntegrationInstance = instance;
 }
 
@@ -28,6 +28,10 @@ Integration &Integration::Instance() {
 	Expects(IntegrationInstance != nullptr);
 
 	return *IntegrationInstance;
+}
+
+Integration *Integration::InstanceOrNull() {
+	return IntegrationInstance;
 }
 
 bool Integration::Exists() {
