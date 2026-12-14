@@ -137,24 +137,29 @@ TimeId now() {
 }
 
 void update(TimeId now, bool force) {
+	const auto shift = now - local();
+	auto old = ValueShift.load();
 	if (force) {
 		ValueUpdated = true;
-	} else if (ValueUpdated) {
+		old = ValueShift.exchange(shift);
+	} else if (shift > old) {
+		// Never stay behind a time the server has reported.
+		ValueUpdated = true;
+		while (!ValueShift.compare_exchange_weak(old, shift)) {
+			if (old >= shift) {
+				return;
+			}
+		}
+	} else if (ValueUpdated
+		|| (std::abs(shift - old) < kIgnoreTimeDifference)) {
 		return;
-	}
-
-	const auto shift = now - local();
-	const auto ignore = !force
-		&& (std::abs(shift - ValueShift) < kIgnoreTimeDifference);
-	if (ignore) {
-		return;
-	} else if (!force) {
+	} else {
 		auto expected = false;
 		if (!ValueUpdated.compare_exchange_strong(expected, true)) {
 			return;
 		}
+		old = ValueShift.exchange(shift);
 	}
-	const auto old = ValueShift.exchange(shift);
 
 	HttpValueShift = 0;
 	HttpValueValid = false;
