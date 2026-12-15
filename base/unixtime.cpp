@@ -73,10 +73,15 @@ MsgIdManager GlobalMsgIdManager;
 	QueryPerformanceCounter(&li);
 	return li.QuadPart;
 #elif defined Q_OS_MACOS // Q_OS_WIN
-	return mach_absolute_time();
+	return mach_continuous_time();
 #else // Q_OS_MACOS || Q_OS_WIN
+#ifdef CLOCK_BOOTTIME
+	constexpr auto kClock = CLOCK_BOOTTIME;
+#else // CLOCK_BOOTTIME
+	constexpr auto kClock = CLOCK_MONOTONIC;
+#endif // CLOCK_BOOTTIME
 	timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
+	clock_gettime(kClock, &ts);
 	return 1000000000 * uint64(ts.tv_sec) + uint64(ts.tv_nsec);
 #endif // Q_OS_MACOS || Q_OS_WIN
 }
@@ -164,9 +169,10 @@ void update(TimeId now, bool force) {
 	HttpValueShift = 0;
 	HttpValueValid = false;
 
-	if (old != shift) {
+	if (force || old != shift) {
 		GlobalMsgIdManager.update();
-
+	}
+	if (old != shift) {
 		crl::on_main([] {
 			UpdatesStream().fire({});
 		});
