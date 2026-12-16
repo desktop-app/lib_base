@@ -111,9 +111,8 @@ void MsgIdManager::initialize() {
 }
 
 uint64 MsgIdManager::next() {
-	const auto counter = GetCounter();
-
 	QReadLocker lock(&_lock);
+	const auto counter = GetCounter();
 	const auto startCounter = _startCounter;
 	const auto startId = _startId;
 	lock.unlock();
