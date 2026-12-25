@@ -320,7 +320,7 @@ void X11Manager::process(XcbReply *reply) {
 		}
 		const auto code = e->detail;
 		if (isButton && SkipMouseButton(code)) {
-			return;
+			continue;
 		}
 		const auto descriptor = isButton
 			? (kShiftMouseButton + code)
