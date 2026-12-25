@@ -11,7 +11,9 @@
 namespace base::Platform::XCB::Library {
 
 void *LoadSymbol(const char *name) {
-	static const auto Handle = LoadLibrary("libxcb.so.1", RTLD_NODELETE);
+	// Never freed: static objects look functions up while the app exits.
+	static const auto &Handle = *new LibraryHandle(
+		LoadLibrary("libxcb.so.1", RTLD_NODELETE));
 	return Handle ? LoadSymbolGeneric(Handle, name) : nullptr;
 }
 
