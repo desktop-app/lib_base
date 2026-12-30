@@ -240,7 +240,6 @@ PRIVATE
     base/qt/qt_key_modifiers.h
     base/qt/qt_possible_keys.cpp
     base/qt/qt_possible_keys.h
-    base/qt/qt_string_view.h
     base/qt/qt_tab_key.cpp
     base/qt/qt_tab_key.h
 
