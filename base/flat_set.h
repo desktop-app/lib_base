@@ -8,6 +8,7 @@
 
 #include <vector>
 #include <algorithm>
+#include <type_traits>
 
 namespace base {
 
@@ -697,6 +698,20 @@ public:
 	using parent::upper_bound;
 	using parent::equal_range;
 
+	[[nodiscard]] constexpr flat_set slice(
+			size_type offset,
+			size_type length) const noexcept
+	requires std::is_empty_v<Compare> {
+		if (offset >= this->size() || !length) {
+			return {};
+		}
+		length = std::min(length, this->size() - offset);
+		const auto first = this->impl().begin() + offset;
+		auto result = flat_set();
+		result.impl() = typename parent::impl_t(first, first + length);
+		return result;
+	}
+
 	constexpr std::pair<iterator, bool> insert(const Type &value) noexcept {
 		if (this->empty() || this->compare()(this->back(), value)) {
 			this->impl().push_back(value);
@@ -773,6 +788,33 @@ public:
 				break;
 			}
 		}
+	}
+
+	template <typename Iterator>
+	void merge_batch(Iterator first, Iterator last) noexcept {
+		auto &data = this->impl();
+		const auto previous = data.size();
+		data.insert(data.end(), first, last);
+		if (previous == data.size()) {
+			return;
+		}
+		const auto &less = this->compare();
+		const auto middle = data.begin() + previous;
+		const auto end = data.end();
+		if (!std::is_sorted(middle, end, less)) {
+			std::sort(middle, end, less);
+		}
+		const auto from = std::lower_bound(data.begin(), middle, *middle, less);
+		if (from != middle) {
+			if (less(data.back(), *from)) {
+				std::rotate(from, middle, end);
+			} else {
+				std::inplace_merge(from, middle, end, less);
+			}
+		}
+		data.erase(std::unique(from, end, [&](auto &&a, auto &&b) {
+			return !less(a, b);
+		}), end);
 	}
 
 	template <
