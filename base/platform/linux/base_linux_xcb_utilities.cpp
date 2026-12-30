@@ -7,7 +7,6 @@
 #include "base/platform/linux/base_linux_xcb_utilities.h"
 
 #include "base/platform/linux/base_linux_library.h"
-#include "base/qt/qt_common_adapters.h"
 
 #include <QtCore/QAbstractEventDispatcher>
 #include <QtCore/QAbstractNativeEventFilter>
@@ -30,7 +29,7 @@ private:
 	bool nativeEventFilter(
 			const QByteArray &eventType,
 			void *message,
-			native_event_filter_result *result) override {
+			qintptr *result) override {
 		_handler(reinterpret_cast<xcb_generic_event_t*>(message));
 		return false;
 	}
@@ -51,7 +50,7 @@ SharedConnection::SharedConnection()
 }()) {}
 
 xcb_connection_t *GetConnectionFromQt() {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 2, 0) && defined QT_FEATURE_xcb && QT_CONFIG(xcb)
+#if defined QT_FEATURE_xcb && QT_CONFIG(xcb)
 	using namespace QNativeInterface;
 	const auto native = qApp->nativeInterface<QX11Application>();
 	if (!native) {

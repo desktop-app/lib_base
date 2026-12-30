@@ -14,14 +14,12 @@
 
 namespace base {
 
-QList<PossibleKey> PossibleKeys(not_null<QKeyEvent*> e) {
+QList<QKeyCombination> PossibleKeys(not_null<QKeyEvent*> e) {
 #ifndef DESKTOP_APP_DISABLE_PRIVATE_QT_API
 	return QKeyMapper::possibleKeys(e);
-#elif QT_VERSION >= QT_VERSION_CHECK(6, 7, 0) // !DESKTOP_APP_DISABLE_PRIVATE_QT_API
+#else // !DESKTOP_APP_DISABLE_PRIVATE_QT_API
 	return { e->keyCombination() };
-#else // DESKTOP_APP_DISABLE_PRIVATE_QT_API && Qt >= 6.7.0
-	return { int(e->modifiers()) | e->key() };
-#endif // DESKTOP_APP_DISABLE_PRIVATE_QT_API && Qt < 6.7.0
+#endif // DESKTOP_APP_DISABLE_PRIVATE_QT_API
 }
 
 } // namespace base

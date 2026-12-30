@@ -15,17 +15,13 @@
 #include <QtGui/QGuiApplication>
 #include <QtGui/QWindow>
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0) && !defined DESKTOP_APP_DISABLE_PRIVATE_QT_API
+#ifndef DESKTOP_APP_DISABLE_PRIVATE_QT_API
 #include <qpa/qplatformintegration.h>
 #include <private/qguiapplication_p.h>
-#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
 #include <private/qdesktopunixservices_p.h>
-#else // Qt >= 6.9.0
-#include <private/qgenericunixservices_p.h>
-#endif // Qt < 6.9.0
-#elif __has_include(<KWaylandExtras>) // Qt >= 6.5.0 && !DESKTOP_APP_DISABLE_PRIVATE_QT_API
+#elif __has_include(<KWaylandExtras>) // !DESKTOP_APP_DISABLE_PRIVATE_QT_API
 #include <KWaylandExtras>
-#endif // (Qt < 6.5.0 || DESKTOP_APP_DISABLE_PRIVATE_QT_API) && __has_include(<KWaylandExtras>)
+#endif // DESKTOP_APP_DISABLE_PRIVATE_QT_API && __has_include(<KWaylandExtras>)
 
 #include <sstream>
 
@@ -35,7 +31,7 @@ namespace {
 using namespace gi::repository;
 namespace GObject = gi::repository::GObject;
 
-#if (QT_VERSION < QT_VERSION_CHECK(6, 5, 0) || defined DESKTOP_APP_DISABLE_PRIVATE_QT_API) && __has_include(<KWaylandExtras>)
+#if defined DESKTOP_APP_DISABLE_PRIVATE_QT_API && __has_include(<KWaylandExtras>)
 constexpr auto kUnexportOnHideProperty = "_td_unexport_on_hide";
 
 void WaylandParentWindowID(
@@ -69,7 +65,7 @@ void WaylandParentWindowID(
 	});
 	watcher->setFuture(future);
 }
-#endif // (Qt < 6.5.0 || DESKTOP_APP_DISABLE_PRIVATE_QT_API) && __has_include(<KWaylandExtras>)
+#endif // DESKTOP_APP_DISABLE_PRIVATE_QT_API && __has_include(<KWaylandExtras>)
 
 } // namespace
 
@@ -100,21 +96,18 @@ void ParentWindowID(QWindow *window, Fn<void(std::string)> callback) {
 		return;
 	}
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0) && !defined DESKTOP_APP_DISABLE_PRIVATE_QT_API
-#if QT_VERSION < QT_VERSION_CHECK(6, 9, 0)
-	using QDesktopUnixServices = QGenericUnixServices;
-#endif // Qt < 6.9.0
+#ifndef DESKTOP_APP_DISABLE_PRIVATE_QT_API
 	if (const auto services = dynamic_cast<QDesktopUnixServices*>(
 			QGuiApplicationPrivate::platformIntegration()->services())) {
 		callback(services->portalWindowIdentifier(window).toStdString());
 		return;
 	}
-#elif __has_include(<KWaylandExtras>) // Qt >= 6.5.0 && !DESKTOP_APP_DISABLE_PRIVATE_QT_API
+#elif __has_include(<KWaylandExtras>) // !DESKTOP_APP_DISABLE_PRIVATE_QT_API
 	if (::Platform::IsWayland()) {
 		WaylandParentWindowID(window, std::move(callback));
 		return;
 	}
-#endif // (Qt < 6.5.0 || DESKTOP_APP_DISABLE_PRIVATE_QT_API) && __has_include(<KWaylandExtras>)
+#endif // DESKTOP_APP_DISABLE_PRIVATE_QT_API && __has_include(<KWaylandExtras>)
 
 	if (::Platform::IsX11()) {
 		std::stringstream result;

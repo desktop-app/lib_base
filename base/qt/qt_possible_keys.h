@@ -12,12 +12,6 @@ class QKeyEvent;
 
 namespace base {
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
-using PossibleKey = QKeyCombination;
-#else // Qt >= 6.7.0
-using PossibleKey = int;
-#endif // Qt < 6.7.0
-
-[[nodiscard]] QList<PossibleKey> PossibleKeys(not_null<QKeyEvent*> e);
+[[nodiscard]] QList<QKeyCombination> PossibleKeys(not_null<QKeyEvent*> e);
 
 } // namespace base

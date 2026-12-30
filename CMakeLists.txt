@@ -236,7 +236,6 @@ PRIVATE
     base/weak_ptr.h
     base/weak_qptr.h
     base/zlib_help.h
-    base/qt/qt_common_adapters.h
     base/qt/qt_compare.h
     base/qt/qt_key_modifiers.h
     base/qt/qt_possible_keys.cpp

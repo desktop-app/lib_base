@@ -9,11 +9,7 @@
 #include "base/platform/base_platform_network_reachability.h"
 #include "base/qt_signal_producer.h"
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 2, 0)
 #include <QtNetwork/QNetworkInformation>
-#elif QT_VERSION < QT_VERSION_CHECK(6, 0, 0) // Qt >= 6.2.0
-#include <QtNetwork/QNetworkConfigurationManager>
-#endif // Qt >= 6.2.0 || Qt < 6.0.0
 
 namespace base {
 namespace {
@@ -38,9 +34,6 @@ struct NetworkReachability::Private {
 	}
 
 	rpl::variable<bool> available = true;
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-	QNetworkConfigurationManager configurationManager;
-#endif // Qt < 6.0.0
 	std::unique_ptr<Platform::NetworkReachability> platformHelper;
 	rpl::lifetime lifetime;
 };
@@ -52,7 +45,6 @@ NetworkReachability::NetworkReachability()
 		) | rpl::on_next([=](bool available) {
 			_private->available = available;
 		}, _private->lifetime);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 2, 0)
 	} else if (QNetworkInformation::load(
 		QNetworkInformation::Feature::Reachability)) {
 		_private->available = QNetworkInformation::instance()->reachability()
@@ -65,16 +57,6 @@ NetworkReachability::NetworkReachability()
 			_private->available = newReachability
 				== QNetworkInformation::Reachability::Online;
 		}, _private->lifetime);
-#elif QT_VERSION < QT_VERSION_CHECK(6, 0, 0) // Qt >= 6.2.0
-	} else {
-		_private->available = _private->configurationManager.isOnline();
-		QObject::connect(
-			&_private->configurationManager,
-			&QNetworkConfigurationManager::onlineStateChanged,
-			[=](bool isOnline) {
-				_private->available = isOnline;
-			});
-#endif // Qt >= 6.2.0 || Qt < 6.0.0
 	}
 }
 

@@ -296,15 +296,11 @@ bool IsX11() {
 		return result;
 	}
 	static const bool result =
-#if QT_VERSION >= QT_VERSION_CHECK(6, 2, 0)
 #if defined QT_FEATURE_xcb && QT_CONFIG(xcb)
 		qApp->nativeInterface<QNativeInterface::QX11Application>()
 #else // xcb
 		false
 #endif // !xcb
-#else // Qt >= 6.2.0
-		QGuiApplication::platformName() == "xcb"
-#endif // Qt < 6.2.0
 		;
 	return result;
 }
@@ -330,15 +326,11 @@ bool IsWayland() {
 		return result;
 	}
 	static const bool result =
-#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
 #if defined QT_FEATURE_wayland && QT_CONFIG(wayland)
 		qApp->nativeInterface<QNativeInterface::QWaylandApplication>()
 #else // wayland
 		false
 #endif // !wayland
-#else // Qt >= 6.7.0
-		QGuiApplication::platformName().startsWith("wayland")
-#endif // Qt < 6.7.0
 		;
 	return result;
 }
