@@ -18,17 +18,6 @@ std::weak_ptr<NetworkReachability> GlobalNetworkReachability;
 
 } // namespace
 
-#ifdef __GNUC__
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-#elif defined __clang__ // __GNUC__
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-#elif defined _MSC_VER // __GNUC__ || __clang__
-#pragma warning(push)
-#pragma warning(disable:4996)
-#endif // __GNUC__ || __clang__ || _MSC_VER
-
 struct NetworkReachability::Private {
 	Private() : platformHelper(Platform::NetworkReachability::Create()) {
 	}
@@ -45,7 +34,7 @@ NetworkReachability::NetworkReachability()
 		) | rpl::on_next([=](bool available) {
 			_private->available = available;
 		}, _private->lifetime);
-	} else if (QNetworkInformation::load(
+	} else if (QNetworkInformation::loadBackendByFeatures(
 		QNetworkInformation::Feature::Reachability)) {
 		_private->available = QNetworkInformation::instance()->reachability()
 			== QNetworkInformation::Reachability::Online;
@@ -82,13 +71,5 @@ rpl::producer<bool> NetworkReachability::availableChanges() const {
 rpl::producer<bool> NetworkReachability::availableValue() const {
 	return _private->available.value();
 }
-
-#ifdef __GNUC__
-#pragma GCC diagnostic pop
-#elif defined __clang__ // __GNUC__
-#pragma clang diagnostic pop
-#elif defined _MSC_VER // __GNUC__ || __clang__
-#pragma warning(pop)
-#endif // __GNUC__ || __clang__ || _MSC_VER
 
 } // namespace base

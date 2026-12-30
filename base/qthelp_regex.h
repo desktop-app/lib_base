@@ -68,7 +68,8 @@ inline RegularExpressionMatch regex_match(const QString &string, const QString &
 
 inline RegularExpressionMatch regex_match(const QString &string, QStringView subjectView, RegExOptions options = 0) {
 	auto qtOptions = QRegularExpression::PatternOptions(static_cast<int>(options));
-	return RegularExpressionMatch(QRegularExpression(string, qtOptions).match(subjectView));
+	return RegularExpressionMatch(
+		QRegularExpression(string, qtOptions).matchView(subjectView));
 }
 
 } // namespace qthelp
