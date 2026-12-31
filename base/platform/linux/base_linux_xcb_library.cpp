@@ -7,14 +7,16 @@
 #include "base/platform/linux/base_linux_xcb_library.h"
 
 #include "base/platform/linux/base_linux_library.h"
+#include "base/never_freed_pointer.h"
 
 namespace base::Platform::XCB::Library {
 
 void *LoadSymbol(const char *name) {
-	// Never freed: static objects look functions up while the app exits.
-	static const auto &Handle = *new LibraryHandle(
-		LoadLibrary("libxcb.so.1", RTLD_NODELETE));
-	return Handle ? LoadSymbolGeneric(Handle, name) : nullptr;
+	// Static objects look functions up while the app exits
+	static const NeverFreedPointer<LibraryHandle> Handle(
+		std::in_place,
+		LoadLibrary("libxcb.so.1"));
+	return LoadSymbolGeneric(*Handle, name);
 }
 
 xcb_connection_t* xcb_connect(
