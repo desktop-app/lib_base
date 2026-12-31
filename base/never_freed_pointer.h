@@ -16,6 +16,10 @@ template <typename T>
 class NeverFreedPointer {
 public:
 	NeverFreedPointer() = default;
+	template <typename... Args>
+	explicit NeverFreedPointer(std::in_place_t, Args&&... args)
+	: _p(new T(std::forward<Args>(args)...)) {
+	}
 	NeverFreedPointer(const NeverFreedPointer<T> &other) = delete;
 	NeverFreedPointer &operator=(const NeverFreedPointer<T> &other) = delete;
 
