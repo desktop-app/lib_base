@@ -94,6 +94,18 @@ QString DeviceModelPretty() {
 				? SimplifyDeviceModel(QString(file.readAll()))
 				: QString();
 		};
+
+		// Lenovo has an internal code like "21AHA014CD" in product_name
+		// and the human-readable model in product_version.
+		if (value("sys_vendor") == qstr("LENOVO")) {
+			const auto model = SimplifyGoodDeviceModel(
+				value("product_version"),
+				{});
+			if (!model.isEmpty() && model != qstr("INVALID")) {
+				return model;
+			}
+		}
+
 		const auto productName = value("product_name");
 		if (const auto model = ProductNameToDeviceModel(productName)
 			; !model.isEmpty()) {
